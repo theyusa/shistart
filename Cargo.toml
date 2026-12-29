@@ -1,0 +1,21 @@
+[package]
+name = "shistart"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/theyusa/shistart"
+description = "ShiStart — Material 3 Expressive launcher for Shizuku, Shizuku+, Dhizuku & Android ADB Addons (USB, Wi-Fi mDNS, QR, TR/EN)"
+
+[dependencies]
+adb_client = { version = "3.2.3", features = ["usb"] }
+anyhow = "1"
+eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+mdns-sd = "0.13"
+qrcode = { version = "0.14", default-features = false }
+rand = "0.8"
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true
