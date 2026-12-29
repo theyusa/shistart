@@ -26,36 +26,121 @@ use wifi::{DiscoveredEndpoint, MdnsUpdate, QrSession};
 
 const LOGO_PNG: &[u8] = include_bytes!("../assets/logo.png");
 
-// ───────────────────────── Material 3 Expressive Palette ─────────────────────────
+// ───────────────────────── Modern Obsidian / Light Theme ─────────────────────────
 
-mod m3 {
-    use eframe::egui::Color32;
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Palette {
+    dark: bool,
+    canvas: Color32,
+    panel: Color32,
+    card: Color32,
+    card_hover: Color32,
+    code_bg: Color32,
+    border: Color32,
+    accent: Color32,
+    accent_text: Color32,
+    accent_soft: Color32,
+    secondary: Color32,
+    secondary_soft: Color32,
+    text: Color32,
+    text_muted: Color32,
+    text_subtle: Color32,
+    danger: Color32,
+    danger_soft: Color32,
+    warn: Color32,
+}
 
-    pub const BG_DIM: Color32 = Color32::from_rgb(14, 16, 23);
-    pub const SURFACE_LOW: Color32 = Color32::from_rgb(20, 23, 34);
-    pub const SURFACE_CARD: Color32 = Color32::from_rgb(27, 31, 46);
-    pub const SURFACE_HIGH: Color32 = Color32::from_rgb(36, 42, 62);
-    pub const CODE_BG: Color32 = Color32::from_rgb(16, 19, 29);
-    pub const OUTLINE: Color32 = Color32::from_rgb(46, 53, 76);
+impl Palette {
+    const DARK: Self = Self {
+        dark: true,
+        canvas: Color32::from_rgb(11, 11, 14),
+        panel: Color32::from_rgb(17, 17, 21),
+        card: Color32::from_rgb(24, 24, 29),
+        card_hover: Color32::from_rgb(33, 33, 40),
+        code_bg: Color32::from_rgb(14, 14, 18),
+        border: Color32::from_rgb(40, 40, 48),
+        accent: Color32::from_rgb(16, 185, 129),       // Emerald 500
+        accent_text: Color32::from_rgb(52, 211, 153),  // Emerald 400
+        accent_soft: Color32::from_rgb(16, 40, 34),
+        secondary: Color32::from_rgb(129, 140, 248),   // Indigo 400
+        secondary_soft: Color32::from_rgb(28, 30, 52),
+        text: Color32::from_rgb(244, 244, 246),
+        text_muted: Color32::from_rgb(161, 161, 170),
+        text_subtle: Color32::from_rgb(113, 113, 122),
+        danger: Color32::from_rgb(244, 63, 94),
+        danger_soft: Color32::from_rgb(44, 20, 28),
+        warn: Color32::from_rgb(245, 158, 11),
+    };
 
-    pub const PRIMARY: Color32 = Color32::from_rgb(124, 106, 246); // Expressive Violet
-    pub const PRIMARY_CONTAINER: Color32 = Color32::from_rgb(46, 40, 88);
-    pub const ON_PRIMARY_CONTAINER: Color32 = Color32::from_rgb(228, 220, 255);
+    const LIGHT: Self = Self {
+        dark: false,
+        canvas: Color32::from_rgb(244, 245, 248),
+        panel: Color32::from_rgb(255, 255, 255),
+        card: Color32::from_rgb(255, 255, 255),
+        card_hover: Color32::from_rgb(241, 242, 246),
+        code_bg: Color32::from_rgb(246, 247, 250),
+        border: Color32::from_rgb(228, 228, 232),
+        accent: Color32::from_rgb(5, 150, 105),        // Emerald 600
+        accent_text: Color32::from_rgb(4, 120, 87),
+        accent_soft: Color32::from_rgb(214, 245, 232),
+        secondary: Color32::from_rgb(79, 70, 229),     // Indigo 600
+        secondary_soft: Color32::from_rgb(232, 234, 254),
+        text: Color32::from_rgb(24, 24, 27),
+        text_muted: Color32::from_rgb(82, 82, 91),
+        text_subtle: Color32::from_rgb(113, 113, 122),
+        danger: Color32::from_rgb(225, 29, 72),
+        danger_soft: Color32::from_rgb(254, 226, 232),
+        warn: Color32::from_rgb(217, 119, 6),
+    };
+}
 
-    pub const SUCCESS: Color32 = Color32::from_rgb(52, 211, 153); // Mint
-    pub const SUCCESS_FILL: Color32 = Color32::from_rgb(24, 118, 86);
-    pub const SUCCESS_CONTAINER: Color32 = Color32::from_rgb(17, 46, 38);
+fn apply_theme(ctx: &egui::Context, p: Palette) {
+    let mut style = (*ctx.style()).clone();
+    style.text_styles.insert(TextStyle::Heading, FontId::proportional(19.0));
+    style.text_styles.insert(TextStyle::Body, FontId::proportional(13.5));
+    style.text_styles.insert(TextStyle::Button, FontId::proportional(13.0));
+    style.text_styles.insert(TextStyle::Small, FontId::proportional(11.5));
+    style.text_styles.insert(TextStyle::Monospace, FontId::monospace(12.0));
 
-    pub const INFO: Color32 = Color32::from_rgb(96, 165, 250); // Sky
-    pub const INFO_CONTAINER: Color32 = Color32::from_rgb(20, 39, 66);
+    style.spacing.item_spacing = Vec2::new(8.0, 8.0);
+    style.spacing.button_padding = Vec2::new(12.0, 6.0);
+    style.spacing.interact_size.y = 30.0;
 
-    pub const WARN: Color32 = Color32::from_rgb(251, 191, 36);
-    pub const ERROR: Color32 = Color32::from_rgb(251, 113, 133); // Rose
-    pub const ERROR_CONTAINER: Color32 = Color32::from_rgb(56, 23, 34);
+    let mut v = if p.dark {
+        egui::Visuals::dark()
+    } else {
+        egui::Visuals::light()
+    };
+    v.panel_fill = p.canvas;
+    v.window_fill = p.panel;
+    v.extreme_bg_color = p.code_bg;
 
-    pub const TEXT_PRIMARY: Color32 = Color32::from_rgb(242, 244, 250);
-    pub const TEXT_SECONDARY: Color32 = Color32::from_rgb(160, 168, 190);
-    pub const TEXT_MUTED: Color32 = Color32::from_rgb(112, 120, 144);
+    v.widgets.noninteractive.bg_fill = p.card;
+    v.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, p.text);
+    v.widgets.noninteractive.corner_radius = CornerRadius::same(10);
+
+    v.widgets.inactive.bg_fill = p.card;
+    v.widgets.inactive.weak_bg_fill = p.card;
+    v.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, p.text);
+    v.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, p.border);
+    v.widgets.inactive.corner_radius = CornerRadius::same(10);
+
+    v.widgets.hovered.bg_fill = p.card_hover;
+    v.widgets.hovered.weak_bg_fill = p.card_hover;
+    v.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, p.text);
+    v.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, p.secondary);
+    v.widgets.hovered.corner_radius = CornerRadius::same(10);
+
+    v.widgets.active.bg_fill = p.secondary_soft;
+    v.widgets.active.fg_stroke = Stroke::new(1.0_f32, p.secondary);
+    v.widgets.active.bg_stroke = Stroke::new(1.0_f32, p.secondary);
+    v.widgets.active.corner_radius = CornerRadius::same(10);
+
+    v.selection.bg_fill = p.secondary_soft;
+    v.selection.stroke = Stroke::new(1.0_f32, p.secondary);
+
+    style.visuals = v;
+    ctx.set_style(style);
 }
 
 // ───────────────────────── Worker <-> UI Messages ─────────────────────────
@@ -438,7 +523,7 @@ impl Worker {
     ) -> Result<()> {
         if !self.backend.has_cli() {
             return Err(anyhow!(
-                "adb.exe (Android platform-tools) is required for QR / Wireless pairing."
+                "adb (Android platform-tools) is required for QR / Wireless pairing."
             ));
         }
         let pair_addr = pair_addr.trim();
@@ -534,12 +619,12 @@ fn spawn_worker(
         if let Some(ref p) = w.backend.adb_bin {
             w.log(
                 LogLevel::Ok,
-                format!("ADB engine ready: {} (USB + Wi-Fi + QR)", p.display()),
+                format!("ADB ready: {} (USB + Wi-Fi + QR)", p.display()),
             );
         } else {
             w.log(
                 LogLevel::Info,
-                "adb.exe not found — built-in Rust ADB mode active (USB + TCP 5555).",
+                "adb not found — built-in Rust ADB mode active (USB + TCP 5555).",
             );
         }
 
@@ -592,138 +677,98 @@ fn spawn_worker(
     });
 }
 
-// ───────────────────────── M3E Reusable UI Helpers ─────────────────────────
+// ───────────────────────── Reusable UI Components ─────────────────────────
 
-fn configure_m3_style(ctx: &egui::Context) {
-    let mut style = (*ctx.style()).clone();
-    style.text_styles.insert(TextStyle::Heading, FontId::proportional(19.0));
-    style.text_styles.insert(TextStyle::Body, FontId::proportional(14.0));
-    style.text_styles.insert(TextStyle::Button, FontId::proportional(13.5));
-    style.text_styles.insert(TextStyle::Small, FontId::proportional(12.0));
-    style.text_styles.insert(TextStyle::Monospace, FontId::monospace(12.0));
-
-    style.spacing.item_spacing = Vec2::new(10.0, 10.0);
-    style.spacing.button_padding = Vec2::new(14.0, 7.0);
-    style.spacing.interact_size.y = 32.0;
-
-    let mut v = egui::Visuals::dark();
-    v.panel_fill = m3::BG_DIM;
-    v.window_fill = m3::SURFACE_LOW;
-    v.extreme_bg_color = m3::CODE_BG;
-
-    v.widgets.noninteractive.bg_fill = m3::SURFACE_CARD;
-    v.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, m3::TEXT_PRIMARY);
-    v.widgets.noninteractive.corner_radius = CornerRadius::same(12);
-
-    v.widgets.inactive.bg_fill = m3::SURFACE_HIGH;
-    v.widgets.inactive.weak_bg_fill = m3::SURFACE_HIGH;
-    v.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, m3::TEXT_PRIMARY);
-    v.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, m3::OUTLINE);
-    v.widgets.inactive.corner_radius = CornerRadius::same(16);
-
-    v.widgets.hovered.bg_fill = Color32::from_rgb(48, 56, 82);
-    v.widgets.hovered.weak_bg_fill = Color32::from_rgb(48, 56, 82);
-    v.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, Color32::WHITE);
-    v.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, m3::PRIMARY);
-    v.widgets.hovered.corner_radius = CornerRadius::same(16);
-
-    v.widgets.active.bg_fill = m3::PRIMARY_CONTAINER;
-    v.widgets.active.fg_stroke = Stroke::new(1.0_f32, m3::ON_PRIMARY_CONTAINER);
-    v.widgets.active.bg_stroke = Stroke::new(1.0_f32, m3::PRIMARY);
-    v.widgets.active.corner_radius = CornerRadius::same(16);
-
-    v.selection.bg_fill = m3::PRIMARY_CONTAINER;
-    v.selection.stroke = Stroke::new(1.0_f32, m3::PRIMARY);
-
-    style.visuals = v;
-    ctx.set_style(style);
-}
-
-/// Vector circle dot + label inside a crisp Material 3 pill (never renders tofu boxes).
-fn status_pill(ui: &mut egui::Ui, dot_color: Color32, bg: Color32, text: &str) {
+fn status_chip(ui: &mut egui::Ui, dot: Color32, bg: Color32, text: &str) {
     Frame::new()
         .fill(bg)
-        .stroke(Stroke::new(1.0_f32, dot_color.linear_multiply(0.75)))
-        .corner_radius(CornerRadius::same(16))
-        .inner_margin(Margin::symmetric(12, 5))
+        .corner_radius(CornerRadius::same(14))
+        .inner_margin(Margin::symmetric(10, 4))
         .show(ui, |ui| {
             ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 7.0;
-                let (rect, _) = ui.allocate_exact_size(Vec2::splat(9.0), egui::Sense::hover());
-                ui.painter()
-                    .circle_filled(rect.center(), 4.2, dot_color);
+                ui.spacing_mut().item_spacing.x = 6.0;
+                let (rect, _) = ui.allocate_exact_size(Vec2::splat(8.0), egui::Sense::hover());
+                ui.painter().circle_filled(rect.center(), 3.8, dot);
                 ui.label(
                     RichText::new(text)
-                        .font(FontId::proportional(12.0))
+                        .font(FontId::proportional(11.5))
                         .strong()
-                        .color(dot_color),
+                        .color(dot),
                 );
             });
         });
 }
 
-fn m3_card(ui: &mut egui::Ui, add_contents: impl FnOnce(&mut egui::Ui)) {
+fn clean_card(ui: &mut egui::Ui, p: Palette, add: impl FnOnce(&mut egui::Ui)) {
     Frame::new()
-        .fill(m3::SURFACE_CARD)
-        .stroke(Stroke::new(1.0_f32, m3::OUTLINE))
-        .corner_radius(CornerRadius::same(16))
+        .fill(p.card)
+        .stroke(Stroke::new(1.0_f32, p.border))
+        .corner_radius(CornerRadius::same(14))
         .inner_margin(Margin::same(16))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            add_contents(ui);
+            add(ui);
         });
 }
 
-fn m3_tab_pill(ui: &mut egui::Ui, active: bool, label: &str) -> egui::Response {
-    let (fill, text_col, stroke) = if active {
-        (
-            m3::PRIMARY_CONTAINER,
-            m3::ON_PRIMARY_CONTAINER,
-            Stroke::new(1.2_f32, m3::PRIMARY),
-        )
-    } else {
-        (Color32::TRANSPARENT, m3::TEXT_SECONDARY, Stroke::NONE)
-    };
-    let btn = egui::Button::new(
-        RichText::new(label)
-            .font(FontId::proportional(13.5))
-            .strong()
-            .color(text_col),
-    )
-    .fill(fill)
-    .stroke(stroke)
-    .corner_radius(CornerRadius::same(18))
-    .min_size(Vec2::new(0.0, 34.0));
-    ui.add(btn)
-}
-
-fn m3_primary_button(ui: &mut egui::Ui, label: &str, fill: Color32) -> egui::Response {
-    ui.add(
-        egui::Button::new(
-            RichText::new(label)
-                .font(FontId::proportional(14.0))
-                .strong()
-                .color(Color32::WHITE),
-        )
-        .fill(fill)
-        .stroke(Stroke::NONE)
-        .corner_radius(CornerRadius::same(20))
-        .min_size(Vec2::new(0.0, 38.0)),
-    )
-}
-
-fn m3_tonal_button(ui: &mut egui::Ui, label: &str) -> egui::Response {
+fn primary_btn(ui: &mut egui::Ui, p: Palette, label: &str) -> egui::Response {
     ui.add(
         egui::Button::new(
             RichText::new(label)
                 .font(FontId::proportional(13.5))
-                .color(m3::TEXT_PRIMARY),
+                .strong()
+                .color(Color32::WHITE),
         )
-        .fill(m3::SURFACE_HIGH)
-        .stroke(Stroke::new(1.0_f32, m3::OUTLINE))
-        .corner_radius(CornerRadius::same(18))
-        .min_size(Vec2::new(0.0, 38.0)),
+        .fill(p.accent)
+        .stroke(Stroke::NONE)
+        .corner_radius(CornerRadius::same(10))
+        .min_size(Vec2::new(0.0, 36.0)),
     )
+}
+
+fn subtle_btn(ui: &mut egui::Ui, p: Palette, label: &str) -> egui::Response {
+    ui.add(
+        egui::Button::new(
+            RichText::new(label)
+                .font(FontId::proportional(13.0))
+                .color(p.text),
+        )
+        .fill(p.card_hover)
+        .stroke(Stroke::new(1.0_f32, p.border))
+        .corner_radius(CornerRadius::same(10))
+        .min_size(Vec2::new(0.0, 36.0)),
+    )
+}
+
+fn nav_tab(ui: &mut egui::Ui, p: Palette, active: bool, label: &str) -> egui::Response {
+    let (fill, text_col) = if active {
+        (p.card_hover, p.text)
+    } else {
+        (Color32::TRANSPARENT, p.text_muted)
+    };
+    let resp = ui.add(
+        egui::Button::new(
+            RichText::new(label)
+                .font(FontId::proportional(13.5))
+                .strong()
+                .color(text_col),
+        )
+        .fill(fill)
+        .stroke(Stroke::NONE)
+        .corner_radius(CornerRadius::same(10))
+        .min_size(Vec2::new(0.0, 32.0)),
+    );
+    if active {
+        let r = resp.rect;
+        ui.painter().line_segment(
+            [
+                egui::pos2(r.left() + 12.0, r.bottom() - 1.5),
+                egui::pos2(r.right() - 12.0, r.bottom() - 1.5),
+            ],
+            Stroke::new(2.0_f32, p.accent),
+        );
+    }
+    resp
 }
 
 // ───────────────────────── GUI App ─────────────────────────
@@ -737,6 +782,7 @@ enum Tab {
 
 struct ShiStartApp {
     lang: Lang,
+    dark_mode: bool,
     cmd_tx: Sender<WorkerCmd>,
     ev_rx: Receiver<UiEvent>,
     mdns_rx: Receiver<MdnsUpdate>,
@@ -780,7 +826,7 @@ struct ShiStartApp {
 
 impl ShiStartApp {
     fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        configure_m3_style(&cc.egui_ctx);
+        apply_theme(&cc.egui_ctx, Palette::DARK);
 
         let (cmd_tx, cmd_rx) = mpsc::channel();
         let (ev_tx, ev_rx) = mpsc::channel();
@@ -802,6 +848,7 @@ impl ShiStartApp {
 
         Self {
             lang: Lang::Tr,
+            dark_mode: true,
             cmd_tx,
             ev_rx,
             mdns_rx,
@@ -834,6 +881,14 @@ impl ShiStartApp {
             perm_usage: false,
             perm_battery: false,
             logs: Vec::new(),
+        }
+    }
+
+    fn palette(&self) -> Palette {
+        if self.dark_mode {
+            Palette::DARK
+        } else {
+            Palette::LIGHT
         }
     }
 
@@ -931,82 +986,74 @@ impl ShiStartApp {
     }
 
     fn render_top_bar(&mut self, ctx: &egui::Context) {
+        let p = self.palette();
         let lang = self.lang;
         egui::TopBottomPanel::top("top_bar")
             .frame(
                 Frame::new()
-                    .fill(m3::SURFACE_LOW)
+                    .fill(p.panel)
                     .inner_margin(Margin::symmetric(18, 12))
-                    .stroke(Stroke::new(1.0_f32, m3::OUTLINE)),
+                    .stroke(Stroke::new(1.0_f32, p.border)),
             )
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     if let Some(ref tex) = self.logo_texture {
                         ui.add(
-                            egui::Image::new((tex.id(), Vec2::splat(30.0)))
-                                .corner_radius(CornerRadius::same(8)),
+                            egui::Image::new((tex.id(), Vec2::splat(28.0)))
+                                .corner_radius(CornerRadius::same(7)),
                         );
                     }
                     ui.label(
                         RichText::new("ShiStart")
-                            .font(FontId::proportional(20.0))
+                            .font(FontId::proportional(18.0))
                             .strong()
-                            .color(m3::TEXT_PRIMARY),
+                            .color(p.text),
                     );
-                    Frame::new()
-                        .fill(m3::PRIMARY_CONTAINER)
-                        .corner_radius(CornerRadius::same(10))
-                        .inner_margin(Margin::symmetric(7, 2))
-                        .show(ui, |ui| {
-                            ui.label(
-                                RichText::new("v1.0")
-                                    .font(FontId::proportional(11.0))
-                                    .strong()
-                                    .color(m3::ON_PRIMARY_CONTAINER),
-                            );
-                        });
+                    ui.label(
+                        RichText::new("1.0")
+                            .font(FontId::proportional(11.5))
+                            .color(p.text_subtle),
+                    );
 
                     ui.add_space(10.0);
 
-                    // Shizuku status pill
                     if self.selected_device.is_none() {
-                        status_pill(
+                        status_chip(
                             ui,
-                            m3::TEXT_MUTED,
-                            m3::SURFACE_CARD,
-                            lang.pick("CİHAZ SEÇİLMEDİ", "NO DEVICE"),
+                            p.text_subtle,
+                            p.code_bg,
+                            lang.pick("Cihaz seçilmedi", "No device"),
                         );
                     } else if let Some(pid) = self.server_pid {
                         let txt = format!(
-                            "{} (PID {pid})",
-                            lang.pick("SHIZUKU ÇALIŞIYOR", "SHIZUKU RUNNING")
+                            "{} · PID {pid}",
+                            lang.pick("Shizuku Aktif", "Shizuku Active")
                         );
-                        status_pill(ui, m3::SUCCESS, m3::SUCCESS_CONTAINER, &txt);
+                        status_chip(ui, p.accent_text, p.accent_soft, &txt);
                     } else {
-                        status_pill(
+                        status_chip(
                             ui,
-                            m3::ERROR,
-                            m3::ERROR_CONTAINER,
-                            lang.pick("SHIZUKU KAPALI", "SHIZUKU STOPPED"),
+                            p.danger,
+                            p.danger_soft,
+                            lang.pick("Shizuku Kapalı", "Shizuku Stopped"),
                         );
                     }
 
-                    // Dhizuku active pill
                     if let Some(ref owner) = self.device_owner {
                         if owner.to_ascii_lowercase().contains("dhizuku") {
-                            status_pill(
+                            status_chip(
                                 ui,
-                                m3::INFO,
-                                m3::INFO_CONTAINER,
-                                lang.pick("DHIZUKU AKTİF", "DHIZUKU ACTIVE"),
+                                p.secondary,
+                                p.secondary_soft,
+                                lang.pick("Dhizuku Aktif", "Dhizuku Active"),
                             );
                         }
                     }
 
                     if let Some(ref b) = self.busy {
-                        ui.add_space(6.0);
+                        ui.add_space(4.0);
                         ui.spinner();
-                        ui.label(RichText::new(b).small().color(m3::WARN));
+                        ui.label(RichText::new(b).small().color(p.warn));
                     }
 
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -1014,347 +1061,327 @@ impl ShiStartApp {
                             .add(
                                 egui::Button::new(
                                     RichText::new(lang.pick("↻ Yenile", "↻ Refresh"))
-                                        .font(FontId::proportional(13.0)),
+                                        .font(FontId::proportional(12.5)),
                                 )
-                                .corner_radius(CornerRadius::same(16))
-                                .min_size(Vec2::new(0.0, 32.0)),
+                                .corner_radius(CornerRadius::same(8))
+                                .min_size(Vec2::new(0.0, 28.0)),
                             )
                             .clicked()
                         {
                             let _ = self.cmd_tx.send(WorkerCmd::Scan);
                         }
 
-                        // Segmented TR / EN switcher
+                        // Dark / Light toggle
+                        let theme_lbl = if self.dark_mode {
+                            lang.pick("Açık", "Light")
+                        } else {
+                            lang.pick("Koyu", "Dark")
+                        };
+                        if ui
+                            .add(
+                                egui::Button::new(
+                                    RichText::new(theme_lbl)
+                                        .font(FontId::proportional(12.0))
+                                        .color(p.text_muted),
+                                )
+                                .corner_radius(CornerRadius::same(8))
+                                .min_size(Vec2::new(48.0, 28.0)),
+                            )
+                            .clicked()
+                        {
+                            self.dark_mode = !self.dark_mode;
+                            apply_theme(ctx, self.palette());
+                        }
+
+                        // Segmented TR / EN
                         Frame::new()
-                            .fill(m3::CODE_BG)
-                            .stroke(Stroke::new(1.0_f32, m3::OUTLINE))
-                            .corner_radius(CornerRadius::same(16))
-                            .inner_margin(Margin::same(3))
+                            .fill(p.code_bg)
+                            .stroke(Stroke::new(1.0_f32, p.border))
+                            .corner_radius(CornerRadius::same(8))
+                            .inner_margin(Margin::same(2))
                             .show(ui, |ui| {
                                 ui.spacing_mut().item_spacing.x = 2.0;
                                 for (opt, label) in [(Lang::En, "EN"), (Lang::Tr, "TR")] {
                                     let active = self.lang == opt;
                                     let btn = egui::Button::new(
                                         RichText::new(label)
-                                            .font(FontId::proportional(12.0))
+                                            .font(FontId::proportional(11.5))
                                             .strong()
-                                            .color(if active {
-                                                m3::ON_PRIMARY_CONTAINER
-                                            } else {
-                                                m3::TEXT_MUTED
-                                            }),
+                                            .color(if active { p.text } else { p.text_subtle }),
                                     )
                                     .fill(if active {
-                                        m3::PRIMARY_CONTAINER
+                                        p.card_hover
                                     } else {
                                         Color32::TRANSPARENT
                                     })
                                     .stroke(Stroke::NONE)
-                                    .corner_radius(CornerRadius::same(12))
-                                    .min_size(Vec2::new(34.0, 24.0));
+                                    .corner_radius(CornerRadius::same(6))
+                                    .min_size(Vec2::new(30.0, 22.0));
                                     if ui.add(btn).clicked() {
                                         self.lang = opt;
                                     }
                                 }
                             });
-
-                        let engine = if self.has_adb_cli {
-                            "ADB: adb.exe"
-                        } else {
-                            lang.pick("ADB: Dahili", "ADB: Built-in")
-                        };
-                        ui.label(
-                            RichText::new(engine)
-                                .font(FontId::proportional(12.0))
-                                .color(m3::TEXT_MUTED),
-                        );
                     });
                 });
             });
     }
 
     fn render_left_sidebar(&mut self, ctx: &egui::Context) {
+        let p = self.palette();
         let lang = self.lang;
         egui::SidePanel::left("devices_panel")
-            .default_width(315.0)
-            .min_width(275.0)
+            .default_width(295.0)
+            .min_width(260.0)
             .frame(
                 Frame::new()
-                    .fill(m3::SURFACE_LOW)
-                    .inner_margin(Margin::same(16))
-                    .stroke(Stroke::new(1.0_f32, m3::OUTLINE)),
+                    .fill(p.panel)
+                    .inner_margin(Margin::same(14))
+                    .stroke(Stroke::new(1.0_f32, p.border)),
             )
             .show(ctx, |ui| {
-                ui.label(
-                    RichText::new(lang.pick(
-                        "Bağlı Cihazlar (USB & Wi-Fi)",
-                        "Connected Devices (USB & Wi-Fi)",
-                    ))
-                    .font(FontId::proportional(14.5))
-                    .strong()
-                    .color(m3::TEXT_PRIMARY),
-                );
-                ui.add_space(4.0);
-
-                if self.devices.is_empty() {
-                    m3_card(ui, |ui| {
+                // Single smooth scroll area for the entire sidebar — zero clipping!
+                egui::ScrollArea::vertical()
+                    .id_salt("sidebar_full_scroll")
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
                         ui.label(
-                            RichText::new(lang.pick(
-                                "Bağlı cihaz yok.\nUSB tak veya Wi-Fi / QR ile bağlan.",
-                                "No devices connected.\nPlug in USB or connect via Wi-Fi / QR.",
-                            ))
-                            .small()
-                            .color(m3::TEXT_SECONDARY),
+                            RichText::new(lang.pick("BAĞLI CİHAZLAR", "CONNECTED DEVICES"))
+                                .font(FontId::proportional(11.0))
+                                .strong()
+                                .color(p.text_subtle),
                         );
-                    });
-                } else {
-                    egui::ScrollArea::vertical()
-                        .id_salt("connected_devices_scroll")
-                        .max_height(240.0)
-                        .show(ui, |ui| {
+                        ui.add_space(4.0);
+
+                        if self.devices.is_empty() {
+                            Frame::new()
+                                .fill(p.code_bg)
+                                .corner_radius(CornerRadius::same(10))
+                                .inner_margin(Margin::same(12))
+                                .show(ui, |ui| {
+                                    ui.set_width(ui.available_width());
+                                    ui.label(
+                                        RichText::new(lang.pick(
+                                            "Cihaz yok. USB bağla veya QR / Wi-Fi kullan.",
+                                            "No devices. Plug in USB or use QR / Wi-Fi.",
+                                        ))
+                                        .small()
+                                        .color(p.text_muted),
+                                    );
+                                });
+                        } else {
                             let selected_id = self.selected_device.as_ref().map(|d| d.id());
                             let devices = self.devices.clone();
                             for dev in devices {
                                 let is_sel = selected_id.as_deref() == Some(&dev.id());
-                                let bg = if is_sel {
-                                    m3::PRIMARY_CONTAINER.linear_multiply(0.75)
+                                let fill = if is_sel { p.card_hover } else { p.card };
+                                let border = if is_sel {
+                                    Stroke::new(1.2_f32, p.secondary)
                                 } else {
-                                    m3::SURFACE_CARD
+                                    Stroke::new(1.0_f32, p.border)
                                 };
-                                let stroke = if is_sel {
-                                    Stroke::new(1.5_f32, m3::PRIMARY)
-                                } else {
-                                    Stroke::new(1.0_f32, m3::OUTLINE)
-                                };
-                                Frame::new()
-                                    .fill(bg)
-                                    .stroke(stroke)
-                                    .corner_radius(CornerRadius::same(14))
-                                    .inner_margin(Margin::same(12))
+
+                                let resp = Frame::new()
+                                    .fill(fill)
+                                    .stroke(border)
+                                    .corner_radius(CornerRadius::same(12))
+                                    .inner_margin(Margin::symmetric(12, 10))
                                     .show(ui, |ui| {
                                         ui.set_width(ui.available_width());
                                         ui.horizontal(|ui| {
-                                            let (badge_col, badge_bg) = match dev.kind {
-                                                DeviceKind::Usb => (m3::PRIMARY, m3::PRIMARY_CONTAINER),
-                                                DeviceKind::Wifi => (m3::SUCCESS, m3::SUCCESS_CONTAINER),
-                                                DeviceKind::Emulator => (m3::TEXT_SECONDARY, m3::SURFACE_HIGH),
-                                            };
-                                            let badge_txt = match dev.kind {
-                                                DeviceKind::Usb => "USB",
-                                                DeviceKind::Wifi => "Wi-Fi",
-                                                DeviceKind::Emulator => {
-                                                    lang.pick("Emülatör", "Emulator")
-                                                }
+                                            let (tag_col, tag_bg, tag_txt) = match dev.kind {
+                                                DeviceKind::Usb => (p.secondary, p.secondary_soft, "USB"),
+                                                DeviceKind::Wifi => (p.accent_text, p.accent_soft, "Wi-Fi"),
+                                                DeviceKind::Emulator => (
+                                                    p.text_muted,
+                                                    p.code_bg,
+                                                    lang.pick("Emu", "Emu"),
+                                                ),
                                             };
                                             Frame::new()
-                                                .fill(badge_bg)
-                                                .corner_radius(CornerRadius::same(8))
-                                                .inner_margin(Margin::symmetric(7, 2))
+                                                .fill(tag_bg)
+                                                .corner_radius(CornerRadius::same(6))
+                                                .inner_margin(Margin::symmetric(6, 2))
                                                 .show(ui, |ui| {
                                                     ui.label(
-                                                        RichText::new(badge_txt)
-                                                            .font(FontId::proportional(11.0))
+                                                        RichText::new(tag_txt)
+                                                            .font(FontId::proportional(10.5))
                                                             .strong()
-                                                            .color(badge_col),
+                                                            .color(tag_col),
                                                     );
                                                 });
+
                                             ui.label(
                                                 RichText::new(&dev.display_name)
-                                                    .font(FontId::proportional(14.5))
+                                                    .font(FontId::proportional(13.5))
                                                     .strong()
-                                                    .color(m3::TEXT_PRIMARY),
+                                                    .color(p.text),
+                                            );
+
+                                            ui.with_layout(
+                                                egui::Layout::right_to_left(egui::Align::Center),
+                                                |ui| {
+                                                    if dev.online
+                                                        && ui
+                                                            .add(
+                                                                egui::Button::new(
+                                                                    RichText::new("▶")
+                                                                        .font(FontId::proportional(11.0))
+                                                                        .color(Color32::WHITE),
+                                                                )
+                                                                .fill(p.accent)
+                                                                .stroke(Stroke::NONE)
+                                                                .corner_radius(CornerRadius::same(8))
+                                                                .min_size(Vec2::new(26.0, 24.0)),
+                                                            )
+                                                            .on_hover_text(lang.pick(
+                                                                "Oto-Başlat",
+                                                                "Auto-Start",
+                                                            ))
+                                                            .clicked()
+                                                    {
+                                                        self.tab = Tab::Shizuku;
+                                                        let _ = self
+                                                            .cmd_tx
+                                                            .send(WorkerCmd::AutoStart(dev.clone()));
+                                                    }
+                                                },
                                             );
                                         });
+
                                         ui.label(
                                             RichText::new(&dev.subtitle)
-                                                .font(FontId::monospace(11.5))
-                                                .color(m3::TEXT_SECONDARY),
+                                                .font(FontId::monospace(11.0))
+                                                .color(p.text_subtle),
                                         );
-                                        ui.add_space(4.0);
+                                    })
+                                    .response;
+
+                                if resp.interact(egui::Sense::click()).clicked() {
+                                    let _ = self.cmd_tx.send(WorkerCmd::Inspect(dev.clone()));
+                                }
+                            }
+                        }
+
+                        ui.add_space(14.0);
+                        ui.label(
+                            RichText::new(lang.pick("WI-FI KEŞİF (mDNS)", "WI-FI DISCOVERY (mDNS)"))
+                                .font(FontId::proportional(11.0))
+                                .strong()
+                                .color(p.text_subtle),
+                        );
+                        ui.add_space(4.0);
+
+                        if self.mdns_connect.is_empty() {
+                            ui.label(
+                                RichText::new(lang.pick(
+                                    "Ağda kablosuz cihaz bekleniyor...",
+                                    "Scanning LAN for wireless devices...",
+                                ))
+                                .small()
+                                .color(p.text_subtle),
+                            );
+                        } else {
+                            let eps = self.mdns_connect.clone();
+                            for ep in eps {
+                                Frame::new()
+                                    .fill(p.accent_soft)
+                                    .corner_radius(CornerRadius::same(10))
+                                    .inner_margin(Margin::symmetric(10, 8))
+                                    .show(ui, |ui| {
+                                        ui.set_width(ui.available_width());
                                         ui.horizontal(|ui| {
-                                            if ui
-                                                .add(
-                                                    egui::Button::new(
-                                                        RichText::new(lang.pick("Seç", "Select"))
-                                                            .small(),
-                                                    )
-                                                    .corner_radius(CornerRadius::same(14))
-                                                    .min_size(Vec2::new(56.0, 28.0)),
-                                                )
-                                                .clicked()
-                                            {
-                                                let _ = self
-                                                    .cmd_tx
-                                                    .send(WorkerCmd::Inspect(dev.clone()));
-                                            }
-                                            if dev.online
-                                                && ui
-                                                    .add(
-                                                        egui::Button::new(
-                                                            RichText::new(lang.pick(
-                                                                "▶ Oto-Başlat",
-                                                                "▶ Auto-Start",
-                                                            ))
-                                                            .small()
-                                                            .strong()
-                                                            .color(Color32::WHITE),
-                                                        )
-                                                        .fill(m3::SUCCESS_FILL)
-                                                        .stroke(Stroke::NONE)
-                                                        .corner_radius(CornerRadius::same(14))
-                                                        .min_size(Vec2::new(0.0, 28.0)),
-                                                    )
-                                                    .clicked()
-                                            {
-                                                self.tab = Tab::Shizuku;
-                                                let _ = self
-                                                    .cmd_tx
-                                                    .send(WorkerCmd::AutoStart(dev.clone()));
-                                            }
+                                            ui.label(
+                                                RichText::new(ep.addr())
+                                                    .font(FontId::monospace(12.0))
+                                                    .strong()
+                                                    .color(p.accent_text),
+                                            );
+                                            ui.with_layout(
+                                                egui::Layout::right_to_left(egui::Align::Center),
+                                                |ui| {
+                                                    if ui
+                                                        .small_button(lang.pick("▶ Başlat", "▶ Start"))
+                                                        .clicked()
+                                                    {
+                                                        self.tab = Tab::Shizuku;
+                                                        let _ = self.cmd_tx.send(
+                                                            WorkerCmd::ConnectWifi {
+                                                                addr: ep.addr(),
+                                                                auto_start: true,
+                                                            },
+                                                        );
+                                                    }
+                                                },
+                                            );
                                         });
                                     });
-                                ui.add_space(4.0);
+                            }
+                        }
+
+                        ui.add_space(14.0);
+                        ui.label(
+                            RichText::new(lang.pick("MANUEL WI-FI / TCP", "MANUAL WI-FI / TCP"))
+                                .font(FontId::proportional(11.0))
+                                .strong()
+                                .color(p.text_subtle),
+                        );
+                        ui.add_space(4.0);
+                        ui.horizontal(|ui| {
+                            let resp = ui.add(
+                                egui::TextEdit::singleline(&mut self.manual_wifi_addr)
+                                    .desired_width(172.0)
+                                    .margin(Margin::symmetric(10, 6))
+                                    .hint_text("192.168.1.25:5555"),
+                            );
+                            let enter =
+                                resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                            if ui
+                                .add(
+                                    egui::Button::new(lang.pick("Bağlan", "Connect"))
+                                        .corner_radius(CornerRadius::same(8))
+                                        .min_size(Vec2::new(66.0, 30.0)),
+                                )
+                                .clicked()
+                                || enter
+                            {
+                                let addr = self.manual_wifi_addr.clone();
+                                let _ = self.cmd_tx.send(WorkerCmd::ConnectWifi {
+                                    addr,
+                                    auto_start: true,
+                                });
                             }
                         });
-                }
-
-                ui.add_space(8.0);
-                ui.separator();
-                ui.add_space(6.0);
-
-                ui.label(
-                    RichText::new(lang.pick(
-                        "Wi-Fi Keşif (mDNS Otomatik)",
-                        "Wi-Fi Discovery (mDNS Auto)",
-                    ))
-                    .font(FontId::proportional(14.5))
-                    .strong()
-                    .color(m3::TEXT_PRIMARY),
-                );
-                if self.mdns_connect.is_empty() {
-                    ui.label(
-                        RichText::new(lang.pick(
-                            "Ağda kablosuz ADB cihazı aranıyor...",
-                            "Scanning LAN for wireless ADB devices...",
-                        ))
-                        .small()
-                        .color(m3::TEXT_MUTED),
-                    );
-                } else {
-                    let eps = self.mdns_connect.clone();
-                    for ep in eps {
-                        Frame::new()
-                            .fill(m3::SUCCESS_CONTAINER)
-                            .stroke(Stroke::new(1.0_f32, m3::SUCCESS.linear_multiply(0.5)))
-                            .corner_radius(CornerRadius::same(14))
-                            .inner_margin(Margin::same(10))
-                            .show(ui, |ui| {
-                                ui.set_width(ui.available_width());
-                                ui.label(
-                                    RichText::new(ep.addr())
-                                        .font(FontId::monospace(13.0))
-                                        .strong()
-                                        .color(m3::SUCCESS),
-                                );
-                                ui.horizontal(|ui| {
-                                    if ui
-                                        .small_button(lang.pick("Bağlan", "Connect"))
-                                        .clicked()
-                                    {
-                                        let _ = self.cmd_tx.send(WorkerCmd::ConnectWifi {
-                                            addr: ep.addr(),
-                                            auto_start: false,
-                                        });
-                                    }
-                                    if ui
-                                        .small_button(lang.pick(
-                                            "▶ Bağlan & Başlat",
-                                            "▶ Connect & Start",
-                                        ))
-                                        .clicked()
-                                    {
-                                        self.tab = Tab::Shizuku;
-                                        let _ = self.cmd_tx.send(WorkerCmd::ConnectWifi {
-                                            addr: ep.addr(),
-                                            auto_start: true,
-                                        });
-                                    }
-                                });
-                            });
-                    }
-                }
-
-                ui.add_space(8.0);
-                ui.separator();
-                ui.add_space(6.0);
-
-                ui.label(
-                    RichText::new(lang.pick(
-                        "Manuel Wi-Fi / TCP Bağlan",
-                        "Manual Wi-Fi / TCP Connect",
-                    ))
-                    .font(FontId::proportional(14.5))
-                    .strong()
-                    .color(m3::TEXT_PRIMARY),
-                );
-                ui.horizontal(|ui| {
-                    let resp = ui.add(
-                        egui::TextEdit::singleline(&mut self.manual_wifi_addr)
-                            .desired_width(175.0)
-                            .margin(Margin::symmetric(10, 7))
-                            .hint_text("192.168.1.25:5555"),
-                    );
-                    let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                    if ui
-                        .add(
-                            egui::Button::new(lang.pick("Bağlan", "Connect"))
-                                .corner_radius(CornerRadius::same(14))
-                                .min_size(Vec2::new(72.0, 32.0)),
-                        )
-                        .clicked()
-                        || enter
-                    {
-                        let addr = self.manual_wifi_addr.clone();
-                        let _ = self.cmd_tx.send(WorkerCmd::ConnectWifi {
-                            addr,
-                            auto_start: true,
-                        });
-                    }
-                });
+                    });
             });
     }
 
     fn render_bottom_log(&mut self, ctx: &egui::Context) {
+        let p = self.palette();
         let lang = self.lang;
         egui::TopBottomPanel::bottom("log_panel")
-            .default_height(150.0)
-            .min_height(110.0)
+            .default_height(135.0)
+            .min_height(95.0)
             .resizable(true)
             .frame(
                 Frame::new()
-                    .fill(m3::CODE_BG)
-                    .inner_margin(Margin::symmetric(16, 10))
-                    .stroke(Stroke::new(1.0_f32, m3::OUTLINE)),
+                    .fill(p.code_bg)
+                    .inner_margin(Margin::symmetric(16, 8))
+                    .stroke(Stroke::new(1.0_f32, p.border)),
             )
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(
-                        RichText::new(lang.pick("Çıktı & Log", "Output & Log"))
-                            .font(FontId::proportional(13.0))
+                        RichText::new(lang.pick("ÇIKTI", "OUTPUT"))
+                            .font(FontId::proportional(11.0))
                             .strong()
-                            .color(m3::TEXT_SECONDARY),
+                            .color(p.text_subtle),
                     );
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui
-                            .small_button(lang.pick("Temizle", "Clear"))
-                            .clicked()
-                        {
+                        if ui.small_button(lang.pick("Temizle", "Clear")).clicked() {
                             self.logs.clear();
                         }
-                        if ui
-                            .small_button(lang.pick("Kopyala", "Copy"))
-                            .clicked()
-                        {
+                        if ui.small_button(lang.pick("Kopyala", "Copy")).clicked() {
                             let all = self
                                 .logs
                                 .iter()
@@ -1365,21 +1392,21 @@ impl ShiStartApp {
                         }
                     });
                 });
-                ui.add_space(4.0);
+                ui.add_space(2.0);
                 egui::ScrollArea::vertical()
                     .stick_to_bottom(true)
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
                         for entry in &self.logs {
                             let col = match entry.level {
-                                LogLevel::Ok => m3::SUCCESS,
-                                LogLevel::Err => m3::ERROR,
-                                LogLevel::Cmd => m3::INFO,
-                                LogLevel::Info => m3::TEXT_SECONDARY,
+                                LogLevel::Ok => p.accent_text,
+                                LogLevel::Err => p.danger,
+                                LogLevel::Cmd => p.secondary,
+                                LogLevel::Info => p.text_muted,
                             };
                             ui.label(
                                 RichText::new(&entry.text)
-                                    .font(FontId::monospace(12.0))
+                                    .font(FontId::monospace(11.5))
                                     .color(col),
                             );
                         }
@@ -1387,47 +1414,46 @@ impl ShiStartApp {
             });
     }
 
-    fn render_shizuku_tab(&mut self, ui: &mut egui::Ui) {
+    fn render_shizuku_tab(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
+        let p = self.palette();
         let lang = self.lang;
         let Some(dev) = self.selected_device.clone() else {
-            ui.add_space(16.0);
-            m3_card(ui, |ui| {
+            clean_card(ui, p, |ui| {
                 ui.label(
                     RichText::new(lang.pick(
-                        "Soldan bir USB/Wi-Fi cihazı seç veya 'QR & Kablosuz' sekmesinden telefonunu eşleştir.",
-                        "Select a USB/Wi-Fi device on the left, or pair your phone in the 'QR & Wireless' tab.",
+                        "Soldan bir cihaz seç veya 'QR & Kablosuz' sekmesinden telefonunu eşleştir.",
+                        "Select a device on the left, or pair your phone in the 'QR & Wireless' tab.",
                     ))
-                    .color(m3::TEXT_SECONDARY),
+                    .color(p.text_muted),
                 );
             });
             return;
         };
 
-        m3_card(ui, |ui| {
+        clean_card(ui, p, |ui| {
             ui.horizontal(|ui| {
                 ui.label(
                     RichText::new(&self.selected_model)
                         .font(FontId::proportional(20.0))
                         .strong()
-                        .color(m3::TEXT_PRIMARY),
+                        .color(p.text),
                 );
                 Frame::new()
-                    .fill(m3::SURFACE_HIGH)
-                    .corner_radius(CornerRadius::same(10))
+                    .fill(p.code_bg)
+                    .corner_radius(CornerRadius::same(6))
                     .inner_margin(Margin::symmetric(8, 3))
                     .show(ui, |ui| {
                         ui.label(
                             RichText::new(dev.kind.badge())
-                                .font(FontId::proportional(11.5))
+                                .font(FontId::proportional(11.0))
                                 .strong()
-                                .color(m3::INFO),
+                                .color(p.text_muted),
                         );
                     });
             });
             ui.label(
                 RichText::new(format!(
-                    "{}: {}   |   ABI: {}",
-                    lang.pick("Seri / Adres", "Serial / Addr"),
+                    "{}   ·   ABI {}",
                     dev.subtitle,
                     if self.selected_abi.is_empty() {
                         "-"
@@ -1435,27 +1461,25 @@ impl ShiStartApp {
                         &self.selected_abi
                     }
                 ))
-                .small()
-                .color(m3::TEXT_SECONDARY),
+                .font(FontId::monospace(12.0))
+                .color(p.text_subtle),
             );
-            ui.add_space(8.0);
+            ui.add_space(10.0);
             ui.horizontal_wrapped(|ui| {
-                if m3_primary_button(
+                if primary_btn(
                     ui,
-                    lang.pick("▶  Shizuku+ Başlat (Oto)", "▶  Start Shizuku+ (Auto)"),
-                    m3::SUCCESS_FILL,
+                    p,
+                    lang.pick("▶  Shizuku+ Başlat", "▶  Start Shizuku+"),
                 )
                 .clicked()
                 {
                     let _ = self.cmd_tx.send(WorkerCmd::AutoStart(dev.clone()));
                 }
 
-                if m3_tonal_button(
+                if subtle_btn(
                     ui,
-                    lang.pick(
-                        "↻ Yeniden Başlat / Çökme Düzelt",
-                        "↻ Restart / Fix Crash",
-                    ),
+                    p,
+                    lang.pick("↻ Yeniden Başlat / Düzelt", "↻ Restart / Fix"),
                 )
                 .clicked()
                 {
@@ -1464,16 +1488,12 @@ impl ShiStartApp {
 
                 if dev.kind == DeviceKind::Usb
                     && self.has_adb_cli
-                    && m3_tonal_button(
-                        ui,
-                        lang.pick("TCP 5555 Aç (Wi-Fi)", "Enable TCP 5555 (Wi-Fi)"),
-                    )
-                    .clicked()
+                    && subtle_btn(ui, p, lang.pick("TCP 5555 Aç", "Enable TCP 5555")).clicked()
                 {
                     let _ = self.cmd_tx.send(WorkerCmd::EnableTcpip(dev.clone()));
                 }
 
-                if m3_tonal_button(ui, lang.pick("Durumu Kontrol Et", "Check Status")).clicked() {
+                if subtle_btn(ui, p, lang.pick("Kontrol Et", "Check Status")).clicked() {
                     let _ = self.cmd_tx.send(WorkerCmd::Inspect(dev.clone()));
                 }
             });
@@ -1482,22 +1502,22 @@ impl ShiStartApp {
         ui.add_space(12.0);
         ui.label(
             RichText::new(lang.pick(
-                "Algılanan Shizuku / Fork Başlatma Yöntemleri",
-                "Detected Shizuku / Fork Start Methods",
+                "BAŞLATMA YÖNTEMLERİ",
+                "START METHODS",
             ))
-            .font(FontId::proportional(15.0))
+            .font(FontId::proportional(11.0))
             .strong()
-            .color(m3::TEXT_PRIMARY),
+            .color(p.text_subtle),
         );
 
         if self.methods.is_empty() {
-            m3_card(ui, |ui| {
+            clean_card(ui, p, |ui| {
                 ui.label(
                     RichText::new(lang.pick(
-                        "Yöntem bulunamadı. Telefonda Shizuku / Shizuku+ uygulamasını bir kez açıp 'Durumu Kontrol Et' butonuna bas.",
+                        "Yöntem bulunamadı. Telefonda Shizuku / Shizuku+ uygulamasını bir kez açıp 'Kontrol Et' butonuna bas.",
                         "No methods found. Open Shizuku / Shizuku+ once on your phone and click 'Check Status'.",
                     ))
-                    .color(m3::TEXT_SECONDARY),
+                    .color(p.text_muted),
                 );
             });
         } else {
@@ -1506,13 +1526,13 @@ impl ShiStartApp {
                 .show(ui, |ui| {
                     let methods = self.methods.clone();
                     for (idx, m) in methods.iter().enumerate() {
-                        m3_card(ui, |ui| {
+                        clean_card(ui, p, |ui| {
                             ui.horizontal(|ui| {
                                 ui.label(
                                     RichText::new(m.label())
-                                        .font(FontId::proportional(14.5))
+                                        .font(FontId::proportional(14.0))
                                         .strong()
-                                        .color(m3::ON_PRIMARY_CONTAINER),
+                                        .color(p.text),
                                 );
                                 ui.with_layout(
                                     egui::Layout::right_to_left(egui::Align::Center),
@@ -1521,13 +1541,14 @@ impl ShiStartApp {
                                             .add(
                                                 egui::Button::new(
                                                     RichText::new(lang.pick("▶ Çalıştır", "▶ Run"))
+                                                        .font(FontId::proportional(12.5))
                                                         .strong()
-                                                        .color(m3::ON_PRIMARY_CONTAINER),
+                                                        .color(Color32::WHITE),
                                                 )
-                                                .fill(m3::PRIMARY_CONTAINER)
-                                                .stroke(Stroke::new(1.0_f32, m3::PRIMARY))
-                                                .corner_radius(CornerRadius::same(16))
-                                                .min_size(Vec2::new(88.0, 30.0)),
+                                                .fill(p.accent)
+                                                .stroke(Stroke::NONE)
+                                                .corner_radius(CornerRadius::same(8))
+                                                .min_size(Vec2::new(78.0, 28.0)),
                                             )
                                             .clicked()
                                         {
@@ -1535,41 +1556,45 @@ impl ShiStartApp {
                                                 .cmd_tx
                                                 .send(WorkerCmd::StartMethod(dev.clone(), idx));
                                         }
+                                        if ui
+                                            .small_button(lang.pick("Kopyala", "Copy"))
+                                            .clicked()
+                                        {
+                                            ctx.copy_text(m.command.clone());
+                                        }
                                     },
                                 );
                             });
                             ui.add_space(4.0);
                             Frame::new()
-                                .fill(m3::CODE_BG)
-                                .stroke(Stroke::new(1.0_f32, m3::OUTLINE))
-                                .corner_radius(CornerRadius::same(10))
+                                .fill(p.code_bg)
+                                .corner_radius(CornerRadius::same(8))
                                 .inner_margin(Margin::symmetric(10, 8))
                                 .show(ui, |ui| {
                                     ui.set_width(ui.available_width());
                                     ui.label(
                                         RichText::new(&m.command)
                                             .font(FontId::monospace(11.5))
-                                            .color(m3::TEXT_SECONDARY),
+                                            .color(p.text_muted),
                                     );
                                 });
                         });
-                        ui.add_space(4.0);
                     }
                 });
         }
     }
 
     fn render_addons_tab(&mut self, ui: &mut egui::Ui) {
+        let p = self.palette();
         let lang = self.lang;
         let Some(dev) = self.selected_device.clone() else {
-            ui.add_space(16.0);
-            m3_card(ui, |ui| {
+            clean_card(ui, p, |ui| {
                 ui.label(
                     RichText::new(lang.pick(
                         "Dhizuku ve eklentileri görmek için soldan bir cihaz seç.",
                         "Select a device on the left to manage Dhizuku and ADB addons.",
                     ))
-                    .color(m3::TEXT_SECONDARY),
+                    .color(p.text_muted),
                 );
             });
             return;
@@ -1578,91 +1603,83 @@ impl ShiStartApp {
         egui::ScrollArea::vertical()
             .id_salt("addons_scroll")
             .show(ui, |ui| {
-                // Device Owner status card
-                m3_card(ui, |ui| {
+                clean_card(ui, p, |ui| {
                     ui.horizontal(|ui| {
                         ui.label(
                             RichText::new("Device Owner")
-                                .font(FontId::proportional(14.5))
+                                .font(FontId::proportional(14.0))
                                 .strong()
-                                .color(m3::TEXT_PRIMARY),
+                                .color(p.text),
                         );
                         ui.add_space(6.0);
                         match &self.device_owner {
-                            Some(owner) => {
-                                status_pill(ui, m3::SUCCESS, m3::SUCCESS_CONTAINER, owner);
-                            }
-                            None => {
-                                status_pill(
-                                    ui,
-                                    m3::TEXT_MUTED,
-                                    m3::CODE_BG,
-                                    lang.pick("Ayarlı değil", "Not set"),
-                                );
-                            }
+                            Some(owner) => status_chip(ui, p.accent_text, p.accent_soft, owner),
+                            None => status_chip(
+                                ui,
+                                p.text_subtle,
+                                p.code_bg,
+                                lang.pick("Ayarlı değil", "Not set"),
+                            ),
                         }
                     });
                 });
 
                 ui.add_space(8.0);
                 ui.label(
-                    RichText::new(lang.pick(
-                        "Telefonda Kurulu Eklentiler (Dhizuku, Brevent, Hail, vb.)",
-                        "Installed Addons on Device (Dhizuku, Brevent, Hail, etc.)",
-                    ))
-                    .font(FontId::proportional(15.0))
-                    .strong()
-                    .color(m3::TEXT_PRIMARY),
+                    RichText::new(lang.pick("KURULU EKLENTİLER", "INSTALLED ADDONS"))
+                        .font(FontId::proportional(11.0))
+                        .strong()
+                        .color(p.text_subtle),
                 );
 
                 if self.plugins.is_empty() {
-                    m3_card(ui, |ui| {
+                    clean_card(ui, p, |ui| {
                         ui.label(
                             RichText::new(lang.pick(
-                                "Desteklenen ek uygulama kurulu görünmüyor. Aşağıdan desteklenen listeye bakabilir veya özel ADB izni verebilirsin.",
-                                "No supported addons detected on this device. See the supported list below or use Custom ADB Permission Grant.",
+                                "Desteklenen ek uygulama kurulu görünmüyor. Aşağıdan özel ADB izni verebilirsin.",
+                                "No supported addons detected. Use Custom ADB Permission Grant below.",
                             ))
                             .small()
-                            .color(m3::TEXT_SECONDARY),
+                            .color(p.text_muted),
                         );
                     });
                 } else {
                     let plugins = self.plugins.clone();
                     for dp in plugins {
-                        m3_card(ui, |ui| {
+                        clean_card(ui, p, |ui| {
                             ui.horizontal(|ui| {
                                 ui.label(
                                     RichText::new(dp.spec.name)
-                                        .font(FontId::proportional(15.0))
+                                        .font(FontId::proportional(14.5))
                                         .strong()
-                                        .color(m3::TEXT_PRIMARY),
+                                        .color(p.text),
                                 );
                                 Frame::new()
-                                    .fill(m3::INFO_CONTAINER)
-                                    .corner_radius(CornerRadius::same(8))
-                                    .inner_margin(Margin::symmetric(8, 2))
+                                    .fill(p.secondary_soft)
+                                    .corner_radius(CornerRadius::same(6))
+                                    .inner_margin(Margin::symmetric(7, 2))
                                     .show(ui, |ui| {
                                         ui.label(
                                             RichText::new(dp.spec.kind.badge(lang))
-                                                .font(FontId::proportional(11.0))
+                                                .font(FontId::proportional(10.5))
                                                 .strong()
-                                                .color(m3::INFO),
+                                                .color(p.secondary),
                                         );
                                     });
                                 if let Some(active) = dp.active {
                                     if active {
-                                        status_pill(
+                                        status_chip(
                                             ui,
-                                            m3::SUCCESS,
-                                            m3::SUCCESS_CONTAINER,
-                                            lang.pick("AKTİF", "ACTIVE"),
+                                            p.accent_text,
+                                            p.accent_soft,
+                                            lang.pick("Aktif", "Active"),
                                         );
                                     } else {
-                                        status_pill(
+                                        status_chip(
                                             ui,
-                                            m3::WARN,
-                                            m3::CODE_BG,
-                                            lang.pick("PASİF", "INACTIVE"),
+                                            p.warn,
+                                            p.code_bg,
+                                            lang.pick("Pasif", "Inactive"),
                                         );
                                     }
                                 }
@@ -1676,13 +1693,14 @@ impl ShiStartApp {
                                                         "▶ Etkinleştir",
                                                         "▶ Activate",
                                                     ))
+                                                    .font(FontId::proportional(12.5))
                                                     .strong()
-                                                    .color(m3::ON_PRIMARY_CONTAINER),
+                                                    .color(Color32::WHITE),
                                                 )
-                                                .fill(m3::PRIMARY_CONTAINER)
-                                                .stroke(Stroke::new(1.0_f32, m3::PRIMARY))
-                                                .corner_radius(CornerRadius::same(16))
-                                                .min_size(Vec2::new(105.0, 30.0)),
+                                                .fill(p.accent)
+                                                .stroke(Stroke::NONE)
+                                                .corner_radius(CornerRadius::same(8))
+                                                .min_size(Vec2::new(92.0, 28.0)),
                                             )
                                             .clicked()
                                         {
@@ -1697,45 +1715,29 @@ impl ShiStartApp {
                             ui.label(
                                 RichText::new(dp.spec.desc(lang))
                                     .small()
-                                    .color(m3::TEXT_SECONDARY),
+                                    .color(p.text_muted),
                             );
-                            Frame::new()
-                                .fill(m3::CODE_BG)
-                                .stroke(Stroke::new(1.0_f32, m3::OUTLINE))
-                                .corner_radius(CornerRadius::same(10))
-                                .inner_margin(Margin::symmetric(10, 7))
-                                .show(ui, |ui| {
-                                    ui.set_width(ui.available_width());
-                                    ui.label(
-                                        RichText::new(dp.spec.command)
-                                            .font(FontId::monospace(11.0))
-                                            .color(m3::TEXT_MUTED),
-                                    );
-                                });
                         });
-                        ui.add_space(4.0);
                     }
                 }
 
                 ui.add_space(8.0);
-
-                // Custom ADB permission grant card
-                m3_card(ui, |ui| {
+                clean_card(ui, p, |ui| {
                     ui.label(
                         RichText::new(lang.pick(
                             "Özel Uygulamaya ADB İzni Ver (pm grant)",
                             "Custom ADB Permission Grant (pm grant)",
                         ))
-                        .font(FontId::proportional(14.5))
+                        .font(FontId::proportional(14.0))
                         .strong()
-                        .color(m3::TEXT_PRIMARY),
+                        .color(p.text),
                     );
                     ui.horizontal(|ui| {
-                        ui.label(lang.pick("Paket adı:", "Package:"));
+                        ui.label(lang.pick("Paket:", "Package:"));
                         ui.add(
                             egui::TextEdit::singleline(&mut self.custom_pkg)
                                 .desired_width(260.0)
-                                .margin(Margin::symmetric(10, 7))
+                                .margin(Margin::symmetric(10, 6))
                                 .hint_text("com.example.app"),
                         );
                     });
@@ -1746,10 +1748,10 @@ impl ShiStartApp {
                         ui.checkbox(&mut self.perm_usage, "PACKAGE_USAGE_STATS");
                         ui.checkbox(&mut self.perm_battery, "BATTERY_STATS");
                     });
-                    if m3_primary_button(
+                    if primary_btn(
                         ui,
-                        lang.pick("✓  Seçili İzinleri Ver", "✓  Grant Selected Permissions"),
-                        m3::PRIMARY,
+                        p,
+                        lang.pick("✓  İzinleri Ver", "✓  Grant Permissions"),
                     )
                     .clicked()
                     {
@@ -1799,11 +1801,11 @@ impl ShiStartApp {
                 .show(ui, |ui| {
                     for spec in SUPPORTED_PLUGINS {
                         ui.horizontal(|ui| {
-                            ui.label(RichText::new(spec.name).strong().color(m3::TEXT_PRIMARY));
+                            ui.label(RichText::new(spec.name).strong().color(p.text));
                             ui.label(
-                                RichText::new(format!("({})", spec.package))
-                                    .small()
-                                    .color(m3::TEXT_MUTED),
+                                RichText::new(spec.package)
+                                    .font(FontId::monospace(11.0))
+                                    .color(p.text_subtle),
                             );
                         });
                     }
@@ -1812,35 +1814,35 @@ impl ShiStartApp {
     }
 
     fn render_qr_tab(&mut self, ctx: &egui::Context, ui: &mut egui::Ui) {
+        let p = self.palette();
         let lang = self.lang;
         if !self.has_adb_cli {
             Frame::new()
-                .fill(m3::ERROR_CONTAINER)
-                .stroke(Stroke::new(1.0_f32, m3::ERROR))
-                .corner_radius(CornerRadius::same(14))
+                .fill(p.danger_soft)
+                .corner_radius(CornerRadius::same(12))
                 .inner_margin(Margin::same(12))
                 .show(ui, |ui| {
                     ui.label(
                         RichText::new(lang.pick(
-                            "QR / Android 11+ Kablosuz Eşleştirme için sistemde `adb.exe` (Android platform-tools) bulunmalıdır.",
-                            "Android platform-tools (`adb.exe`) is required for QR / Android 11+ Wireless Pairing.",
+                            "QR / Android 11+ Kablosuz Eşleştirme için sistemde `adb` (Android platform-tools) bulunmalıdır.",
+                            "Android platform-tools (`adb`) is required for QR / Android 11+ Wireless Pairing.",
                         ))
-                        .color(m3::ERROR),
+                        .color(p.danger),
                     );
                 });
-            ui.add_space(8.0);
+            ui.add_space(6.0);
         }
 
         egui::ScrollArea::vertical().show(ui, |ui| {
-            m3_card(ui, |ui| {
+            clean_card(ui, p, |ui| {
                 ui.horizontal(|ui| {
                     Frame::new()
                         .fill(Color32::WHITE)
-                        .corner_radius(CornerRadius::same(16))
+                        .corner_radius(CornerRadius::same(14))
                         .inner_margin(Margin::same(8))
                         .show(ui, |ui| {
                             if let Some(ref tex) = self.qr_texture {
-                                ui.image((tex.id(), Vec2::splat(216.0)));
+                                ui.image((tex.id(), Vec2::splat(204.0)));
                             } else {
                                 ui.label("QR error");
                             }
@@ -1851,41 +1853,38 @@ impl ShiStartApp {
                     ui.vertical(|ui| {
                         ui.label(
                             RichText::new(lang.pick(
-                                "QR Kod ile Kablosuz Eşleştir & Başlat",
-                                "Wireless Pair & Start via QR Code",
+                                "QR Kod ile Kablosuz Eşleştir",
+                                "Wireless Pair via QR Code",
                             ))
-                            .font(FontId::proportional(17.0))
+                            .font(FontId::proportional(16.5))
                             .strong()
-                            .color(m3::TEXT_PRIMARY),
+                            .color(p.text),
                         );
-                        ui.add_space(6.0);
+                        ui.add_space(4.0);
                         ui.label(lang.pick(
-                            "1. Telefonda Ayarlar -> Geliştirici Seçenekleri'ni aç.",
-                            "1. Open Settings -> Developer Options on your phone.",
+                            "1. Ayarlar -> Geliştirici Seçenekleri'ni aç.",
+                            "1. Open Settings -> Developer Options.",
                         ));
                         ui.label(lang.pick(
-                            "2. Kablosuz hata ayıklama -> 'QR kod ile cihaz eşle'ye dokun.",
-                            "2. Tap Wireless Debugging -> 'Pair device with QR code'.",
+                            "2. Kablosuz hata ayıklama -> 'QR kod ile cihaz eşle'.",
+                            "2. Wireless Debugging -> 'Pair device with QR code'.",
                         ));
                         ui.label(lang.pick(
-                            "3. Kamerayı QR koda tut; eşleşme ve Shizuku+ otomatik başlar.",
-                            "3. Scan the QR code; pairing & Shizuku+ start automatically.",
+                            "3. QR kodu okut; eşleşme ve Shizuku+ otomatik başlar.",
+                            "3. Scan QR; pairing & Shizuku+ start automatically.",
                         ));
-                        ui.add_space(10.0);
+                        ui.add_space(8.0);
 
                         let default_qr_status = lang.pick(
-                            "Telefon QR okutmaya hazır (mDNS dinleniyor)...",
-                            "Ready to scan QR code (listening on mDNS)...",
+                            "QR okutmaya hazır (mDNS dinleniyor)...",
+                            "Ready to scan (listening on mDNS)...",
                         );
                         let status_text = self.qr_status.as_deref().unwrap_or(default_qr_status);
-                        status_pill(ui, m3::INFO, m3::INFO_CONTAINER, status_text);
+                        status_chip(ui, p.secondary, p.secondary_soft, status_text);
 
-                        ui.add_space(10.0);
-                        if m3_tonal_button(
-                            ui,
-                            lang.pick("↻ Yeni QR Üret", "↻ New QR Code"),
-                        )
-                        .clicked()
+                        ui.add_space(8.0);
+                        if subtle_btn(ui, p, lang.pick("↻ Yeni QR Üret", "↻ New QR Code"))
+                            .clicked()
                         {
                             self.regenerate_qr(ctx);
                         }
@@ -1893,33 +1892,33 @@ impl ShiStartApp {
                 });
             });
 
-            ui.add_space(10.0);
+            ui.add_space(8.0);
 
-            m3_card(ui, |ui| {
+            clean_card(ui, p, |ui| {
                 ui.label(
                     RichText::new(lang.pick(
-                        "Alternatif: 6 Haneli Eşleştirme Kodu ile",
-                        "Alternative: Pair with 6-Digit Pairing Code",
+                        "6 Haneli Eşleştirme Kodu ile",
+                        "Pair with 6-Digit Code",
                     ))
-                    .font(FontId::proportional(15.0))
+                    .font(FontId::proportional(14.5))
                     .strong()
-                    .color(m3::TEXT_PRIMARY),
+                    .color(p.text),
                 );
                 ui.label(
                     RichText::new(lang.pick(
-                        "Telefonda 'Eşleştirme koduyla cihaz eşle' açıldığında IP:PORT otomatik algılanır.",
-                        "When 'Pair device with pairing code' is open on phone, IP:PORT is auto-detected.",
+                        "Telefonda eşleştirme ekranı açıldığında IP:PORT otomatik algılanır.",
+                        "IP:PORT is auto-detected when the pairing dialog is open on your phone.",
                     ))
                     .small()
-                    .color(m3::TEXT_SECONDARY),
+                    .color(p.text_muted),
                 );
 
                 if !self.mdns_pairing.is_empty() {
                     ui.horizontal_wrapped(|ui| {
                         ui.label(
-                            RichText::new(lang.pick("Algılanan eşleştirme:", "Detected pairing:"))
+                            RichText::new(lang.pick("Algılanan:", "Detected:"))
                                 .small()
-                                .color(m3::SUCCESS),
+                                .color(p.accent_text),
                         );
                         let eps = self.mdns_pairing.clone();
                         for ep in eps {
@@ -1934,21 +1933,21 @@ impl ShiStartApp {
                     ui.label("IP:PORT");
                     ui.add(
                         egui::TextEdit::singleline(&mut self.pair_addr_input)
-                            .desired_width(180.0)
-                            .margin(Margin::symmetric(10, 7))
+                            .desired_width(175.0)
+                            .margin(Margin::symmetric(10, 6))
                             .hint_text("192.168.1.25:37123"),
                     );
                     ui.label(lang.pick("Kod", "Code"));
                     ui.add(
                         egui::TextEdit::singleline(&mut self.pair_code_input)
-                            .desired_width(100.0)
-                            .margin(Margin::symmetric(10, 7))
+                            .desired_width(96.0)
+                            .margin(Margin::symmetric(10, 6))
                             .hint_text("123456"),
                     );
-                    if m3_primary_button(
+                    if primary_btn(
                         ui,
+                        p,
                         lang.pick("Eşleştir & Başlat", "Pair & Start"),
-                        m3::PRIMARY,
                     )
                     .clicked()
                     {
@@ -1973,61 +1972,52 @@ impl eframe::App for ShiStartApp {
         self.render_bottom_log(ctx);
         self.render_left_sidebar(ctx);
 
+        let p = self.palette();
         let lang = self.lang;
         egui::CentralPanel::default()
-            .frame(
-                Frame::new()
-                    .fill(m3::BG_DIM)
-                    .inner_margin(Margin::same(18)),
-            )
+            .frame(Frame::new().fill(p.canvas).inner_margin(Margin::same(18)))
             .show(ctx, |ui| {
-                // Material 3 Expressive segmented pill tab bar
-                Frame::new()
-                    .fill(m3::SURFACE_LOW)
-                    .stroke(Stroke::new(1.0_f32, m3::OUTLINE))
-                    .corner_radius(CornerRadius::same(22))
-                    .inner_margin(Margin::same(5))
-                    .show(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            ui.spacing_mut().item_spacing.x = 6.0;
-                            if m3_tab_pill(
-                                ui,
-                                self.tab == Tab::Shizuku,
-                                lang.pick("Shizuku Kontrol", "Shizuku Control"),
-                            )
-                            .clicked()
-                            {
-                                self.tab = Tab::Shizuku;
-                            }
-                            let addon_label = if self.plugins.is_empty() {
-                                lang.pick("Dhizuku & Eklentiler", "Dhizuku & Addons")
-                                    .to_string()
-                            } else {
-                                format!(
-                                    "{} ({})",
-                                    lang.pick("Dhizuku & Eklentiler", "Dhizuku & Addons"),
-                                    self.plugins.len()
-                                )
-                            };
-                            if m3_tab_pill(ui, self.tab == Tab::Addons, &addon_label).clicked() {
-                                self.tab = Tab::Addons;
-                            }
-                            if m3_tab_pill(
-                                ui,
-                                self.tab == Tab::QrPair,
-                                lang.pick("QR & Kablosuz", "QR & Wireless"),
-                            )
-                            .clicked()
-                            {
-                                self.tab = Tab::QrPair;
-                            }
-                        });
-                    });
-
-                ui.add_space(14.0);
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    if nav_tab(
+                        ui,
+                        p,
+                        self.tab == Tab::Shizuku,
+                        lang.pick("Shizuku", "Shizuku"),
+                    )
+                    .clicked()
+                    {
+                        self.tab = Tab::Shizuku;
+                    }
+                    let addon_label = if self.plugins.is_empty() {
+                        lang.pick("Dhizuku & Eklentiler", "Dhizuku & Addons")
+                            .to_string()
+                    } else {
+                        format!(
+                            "{} ({})",
+                            lang.pick("Dhizuku & Eklentiler", "Dhizuku & Addons"),
+                            self.plugins.len()
+                        )
+                    };
+                    if nav_tab(ui, p, self.tab == Tab::Addons, &addon_label).clicked() {
+                        self.tab = Tab::Addons;
+                    }
+                    if nav_tab(
+                        ui,
+                        p,
+                        self.tab == Tab::QrPair,
+                        lang.pick("QR & Kablosuz", "QR & Wireless"),
+                    )
+                    .clicked()
+                    {
+                        self.tab = Tab::QrPair;
+                    }
+                });
+                ui.separator();
+                ui.add_space(10.0);
 
                 match self.tab {
-                    Tab::Shizuku => self.render_shizuku_tab(ui),
+                    Tab::Shizuku => self.render_shizuku_tab(ctx, ui),
                     Tab::Addons => self.render_addons_tab(ui),
                     Tab::QrPair => self.render_qr_tab(ctx, ui),
                 }
@@ -2050,7 +2040,9 @@ fn load_logo_texture(ctx: &egui::Context) -> Option<TextureHandle> {
 
 fn load_window_icon() -> Option<egui::IconData> {
     let img = image::load_from_memory(LOGO_PNG).ok()?;
-    let resized = img.resize_exact(64, 64, image::imageops::FilterType::Lanczos3).to_rgba8();
+    let resized = img
+        .resize_exact(64, 64, image::imageops::FilterType::Lanczos3)
+        .to_rgba8();
     Some(egui::IconData {
         rgba: resized.into_raw(),
         width: 64,
@@ -2061,8 +2053,8 @@ fn load_window_icon() -> Option<egui::IconData> {
 fn main() -> eframe::Result<()> {
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("ShiStart — Shizuku & Dhizuku Manager")
-        .with_inner_size([1060.0, 700.0])
-        .with_min_inner_size([860.0, 580.0]);
+        .with_inner_size([1040.0, 680.0])
+        .with_min_inner_size([840.0, 560.0]);
     if let Some(icon) = load_window_icon() {
         viewport = viewport.with_icon(Arc::new(icon));
     }
